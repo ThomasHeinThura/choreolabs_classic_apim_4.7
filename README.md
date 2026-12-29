@@ -22,7 +22,21 @@ bash test.sh
 bash load-test.sh 1000 60
 ```
 
-The bootstrap generates local passwords in .env. Use admin and APIM_ADMIN_PASSWORD for [Publisher](https://classic.localhost:9444/publisher) and [Developer Portal](https://classic.localhost:9444/devportal). Use the lab CA in state/nginx/ca.crt only in a dedicated client trust store. Older clients may fail even if they trust the CA. Never disable certificate verification.
+## Portal URLs and login
+
+| Portal | Local URL |
+|---|---|
+| Publisher | https://classic.localhost:9444/publisher/ |
+| Developer Portal | https://classic.localhost:9444/devportal/ |
+| Admin Portal | https://classic.localhost:9444/admin/ |
+
+Sign in as `admin`. Bootstrap generates the password in `APIM_ADMIN_PASSWORD` in the local `.env` file. On macOS, run this from the repository root to copy it without displaying it:
+
+```bash
+sed -n 's/^APIM_ADMIN_PASSWORD=//p' .env | tr -d '\r\n' | pbcopy
+```
+
+Use a browser that supports TLS 1.3 with `X25519MLKEM768`. Trust `state/nginx/ca.crt` only in a dedicated lab trust store. Never disable certificate verification.
 
 ## Routing and budget
 
