@@ -1,0 +1,18 @@
+[apim.key_manager]
+service_url = "https://cp:9443/services/"
+username = "$ref{super_admin.username}"
+password = "$ref{super_admin.password}"
+
+[apim.throttling]
+throttle_decision_endpoints = ["tcp://127.0.0.1:25672"]
+[[apim.throttling.url_group]]
+traffic_manager_urls = ["tcp://127.0.0.1:19611"]
+traffic_manager_auth_urls = ["ssl://tm:9711"]
+
+[apim.sync_runtime_artifacts.gateway]
+gateway_labels = ["Default"]
+
+[transport.passthru_https.listener.parameters]
+HttpsProtocols = "TLSv1.3"
+[transport.passthru_https.sender.parameters]
+HttpsProtocols = "TLSv1.3"

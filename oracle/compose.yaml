@@ -1,0 +1,14 @@
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?set ORACLE_PASSWORD in .env}
+    cpus: 0.90
+    mem_limit: 2048m
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ../state/oracle:/run/oracle-tls:ro
+
+volumes:
+  oracle-data:
+    name: classic-apim-oracle-data

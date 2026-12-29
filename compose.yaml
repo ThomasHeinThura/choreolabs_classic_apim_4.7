@@ -1,0 +1,95 @@
+name: classic-apim
+include:
+  - ca/compose.yaml
+  - oracle/compose.yaml
+
+x-relay: &relay
+  image: nginx:alpine@sha256:785835ea65db4bba6f021acc0f3be91b0fef76a53fe41f8588c6698d2aed0606
+  mem_limit: 32m
+  cpus: 0.05
+  entrypoint: [nginx, -g, "daemon off;"]
+x-java: &java
+  APIM_ADMIN_PASSWORD: ${APIM_ADMIN_PASSWORD:?}
+  STORE_PASSWORD: ${STORE_PASSWORD:?}
+  APIM_ENCRYPTION_KEY: ${APIM_ENCRYPTION_KEY:?}
+  JAVA_OPTS: -Djdk.tls.client.protocols=TLSv1.3 -Dhttps.protocols=TLSv1.3
+services:
+  cp:
+    networks:
+      default: {}
+      bus:
+        aliases: [classic.localhost]
+      edge: {}
+    image: wso2/wso2am-acp:4.7.0
+    mem_limit: 1408m
+    cpus: 0.90
+    environment:
+      <<: *java
+      AM_PASSWORD: ${AM_PASSWORD:?}
+      SHARED_PASSWORD: ${SHARED_PASSWORD:?}
+      JVM_MEM_OPTS: -Xms256m -Xmx720m -XX:ActiveProcessorCount=2
+    volumes:
+      - ./state/config/cp:/home/wso2carbon/wso2-config-volume:ro
+  tm:
+    networks: [bus]
+    image: wso2/wso2am-tm:4.7.0
+    mem_limit: 960m
+    cpus: 0.75
+    environment:
+      <<: *java
+      JVM_MEM_OPTS: -Xms192m -Xmx448m -XX:ActiveProcessorCount=2
+    volumes:
+      - ./state/config/tm:/home/wso2carbon/wso2-config-volume:ro
+  gateway:
+    networks: [bus, edge, app]
+    image: wso2/wso2am-universal-gw:4.7.0
+    mem_limit: 1280m
+    cpus: 2.15
+    environment:
+      <<: *java
+      JVM_MEM_OPTS: -Xms256m -Xmx576m -XX:ActiveProcessorCount=2
+    volumes:
+      - ./state/config/gateway:/home/wso2carbon/wso2-config-volume:ro
+  cp-events:
+    <<: *relay
+    network_mode: service:cp
+    volumes:
+      - ./state/cp:/tls:ro
+      - ./state/cp/stream.conf:/etc/nginx/nginx.conf:ro
+  tm-events:
+    <<: *relay
+    network_mode: service:tm
+    volumes:
+      - ./state/tm:/tls:ro
+      - ./state/tm/stream.conf:/etc/nginx/nginx.conf:ro
+  gateway-events:
+    <<: *relay
+    network_mode: service:gateway
+    cpus: 0.40
+    mem_limit: 96m
+    volumes:
+      - ./state/gateway:/tls:ro
+      - ./state/gateway/stream.conf:/etc/nginx/nginx.conf:ro
+  backend:
+    networks: [app]
+    image: nginx:alpine@sha256:785835ea65db4bba6f021acc0f3be91b0fef76a53fe41f8588c6698d2aed0606
+    cpus: 0.1
+    mem_limit: 80m
+    volumes:
+      - ./backend.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./state/backend:/tls:ro
+  nginx:
+    networks: [edge]
+    image: nginx:alpine@sha256:785835ea65db4bba6f021acc0f3be91b0fef76a53fe41f8588c6698d2aed0606
+    cpus: 0.45
+    mem_limit: 80m
+    ports: ["127.0.0.1:9444:9444"]
+    depends_on: [cp, gateway]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./state/nginx:/tls:ro
+
+networks:
+  bus: {}
+  app: {}
+  edge: {}

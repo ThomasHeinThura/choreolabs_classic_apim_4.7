@@ -1,0 +1,35 @@
+services:
+  kryptkeeper:
+    image: ghcr.io/bpmforge/kryptkeeper@sha256:9e010e6743edfb4ea4735c7d6acddf50e925d14dd57e4339fc731be48b277dfa
+    networks: [pki]
+    cpus: 0.25
+    mem_limit: 128m
+    env_file:
+      - ./state/credentials.env
+    environment:
+      AUTH_MODE: bootstrap
+      APP_BIND_ADDR: 0.0.0.0
+      PORT: '8080'
+      APP_CERTIFICATE_PROVIDER: ca
+      APP_DISCOVERY_PROVIDER: db
+      APP_NOTIFICATION_PROVIDER: delivery
+      KRYPTKEEPER_DB_MODE: sqlite
+      KRYPTKEEPER_KEYSTORE_DIR: /var/kryptkeeper/keys
+      KRYPTKEEPER_DATA_DIR: /var/kryptkeeper/data
+      APP_TEMPLATE_FILE: /var/kryptkeeper/data/templates.json
+      KRYPTKEEPER_BOOTSTRAP_CREATE_ROOT: 'true'
+      KRYPTKEEPER_TLS_SANS: kryptkeeper,localhost,127.0.0.1
+      GOMEMLIMIT: 96MiB
+      HEALTHCHECK_URL: https://127.0.0.1:8080/healthz
+      HEALTHCHECK_CA_FILE: /var/kryptkeeper/data/tls/ca.pem
+    ports:
+      - '127.0.0.1:18080:8080'
+    volumes:
+      - kryptkeeper-data:/var/kryptkeeper
+    restart: unless-stopped
+volumes:
+  kryptkeeper-data:
+
+networks:
+  pki:
+    name: classic-apim-pki-lab

@@ -1,0 +1,68 @@
+[database.apim_db]
+type = "oracle"
+url = "jdbc:oracle:thin:@tcps://oracle:2484/FREEPDB1?ssl_server_dn_match=true"
+driver = "oracle.jdbc.OracleDriver"
+username = "AM_DB"
+password = "$env{AM_PASSWORD}"
+validationQuery = "SELECT 1 FROM DUAL"
+pool_options.maxActive = 60
+
+[database.shared_db]
+type = "oracle"
+url = "jdbc:oracle:thin:@tcps://oracle:2484/FREEPDB1?ssl_server_dn_match=true"
+driver = "oracle.jdbc.OracleDriver"
+username = "SHARED_DB"
+password = "$env{SHARED_PASSWORD}"
+validationQuery = "SELECT 1 FROM DUAL"
+pool_options.maxActive = 60
+
+[transport.https.properties]
+proxyPort = 9444
+
+[[apim.gateway.environment]]
+name = "Default"
+type = "hybrid"
+gateway_type = "Regular"
+provider = "wso2"
+display_in_api_console = true
+show_as_token_endpoint_url = false
+service_url = "https://gateway:9443/services/"
+username = "${admin.username}"
+password = "${admin.password}"
+https_endpoint = "https://api.classic.localhost:9444"
+wss_endpoint = "wss://gateway:8099"
+
+[[event_listener]]
+id = "token_revocation"
+type = "org.wso2.carbon.identity.core.handler.AbstractIdentityHandler"
+name = "org.wso2.is.notification.ApimOauthEventInterceptor"
+order = 1
+[event_listener.properties]
+notification_endpoint = "https://cp:9443/internal/data/v1/notify"
+username = "${admin.username}"
+password = "${admin.password}"
+'header.X-WSO2-KEY-MANAGER' = "default"
+
+[[apim.event_hub.publish.url_group]]
+urls = ["tcp://127.0.0.1:9611"]
+auth_urls = ["ssl://cp:9711"]
+
+[apim.devportal]
+url = "https://classic.localhost:9444/devportal"
+
+[apim.idp]
+server_url = "https://classic.localhost:9444"
+authorize_endpoint = "https://classic.localhost:9444/oauth2/authorize"
+oidc_logout_endpoint = "https://classic.localhost:9444/oidc/logout"
+oidc_check_session_endpoint = "https://classic.localhost:9444/oidc/checksession"
+
+[[oauth.extensions.token_types]]
+name = "JWT"
+issuer = "org.wso2.is.key.manager.tokenpersistence.issuer.ExtendedJWTTokenIssuer"
+
+[[event_handler]]
+name = "userPostSelfRegistration"
+subscriptions = ["POST_ADD_USER"]
+
+[database.local]
+url = "jdbc:h2:./repository/database/WSO2CARBON_DB;DB_CLOSE_ON_EXIT=FALSE;DB_CLOSE_DELAY=-1"
